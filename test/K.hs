@@ -24,12 +24,20 @@ main = hspec $ do
     prop "semanticEquivalence" $ alleq . semanticEquivalenceTest
     prop "myAct and myTrf" $ \f -> (myMod `update` myAct |= f) == (myScn `update` myTrf |= f)
     prop "singleChange: random action model with change" $ \ a f -> alleq $ singleChangeTest a f
+  describe "other hardcoded examples" $ do
+    let gs succs = generatedSubmodel (KrM $ fromList [ (w, (fromList [(P 0, w == 0)], fromList [("1",[s])])) | (w,s) <- succs ], 0)
+    it "generatedSubmodel keeps actual world (0->1->1)" $ ExpK.eval (gs [(0,1),(1,1)]) (PrpF (P 0)) `shouldBe` True
+    it "generatedSubmodel terminates (0<->1)" $ within 1000000 $ ExpK.eval (gs [(0,1),(1,0)]) (PrpF (P 0))
   describe "random Kripke models" $ do
     prop "Ck i -> K i" $ \(Ag i) krm f -> ExpK.eval (krm,0) (Ck [i] f `Impl` K i f)
     prop "K i <-> Dk i" $ \(Ag i) krm f -> ExpK.eval (krm,0) (K i f `Equi` Dk [i] f)
     prop "Dk Top" $ \(Group g) krm -> ExpK.eval (krm,0) (Dk g Top)
     prop "semanticEquivExpToSym" $ \krm f -> alleq $ semanticEquivExpToSym (krm,0) f
     prop "diff" $ \krmA krmB -> diffTest (krmA,0) (krmB,0)
+    modifyMaxSuccess (const 2000) $
+      prop "generatedSubmodel preserves truth (without global modality)" $
+      \ krm f -> not (containsGlobal f) ==>
+        ExpK.eval (krm,0) f === ExpK.eval (generatedSubmodel (krm,0)) f
   describe "random belief structures" $ do
     prop "semanticEquivSymToExp" $ \bls f -> alleq $ semanticEquivSymToExp (bls, head (statesOf bls)) f
     prop "evalViaBdd agrees on simplified formulas" $

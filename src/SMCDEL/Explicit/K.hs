@@ -272,7 +272,7 @@ generatedSubmodel (KrM m, cur) = (KrM newm, cur) where
                  | otherwise           = Nothing
   newr = filter (`elem` M.keys newm)
   reachable = lfp follow [cur] where
-    follow xs = sort . nubInt $ concat [ snd (m ! x) ! a | x <- xs, a <- agentsOf (KrM m) ]
+    follow xs = sort . nubInt $ xs ++ concat [ snd (m ! x) ! a | x <- xs, a <- agentsOf (KrM m) ]
 
 -- TODO bisiminimize
 
